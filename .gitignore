@@ -1,0 +1,12 @@
+.DS_Store
+Thumbs.db
+.venv/
+.pio/
+.vscode/
+third_party/src/
+build/
+*.o
+sim_nvs.json
+tools/cache/
+backups/
+include/api_keys.local.h

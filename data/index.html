@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0c">
+<title>Amaan's Puck</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<main>
+  <header>
+    <h1>Amaan's Puck</h1>
+    <span id="statusPill" class="pill">…</span>
+  </header>
+
+  <section>
+    <h2>Apps</h2>
+    <div id="appList"></div>
+    <p class="sub" style="margin:10px 0 0">Swipe left or right on the Puck to switch apps. The first app
+      is the one it opens to.</p>
+  </section>
+
+  <section>
+    <h2>Auto rotate</h2>
+    <div class="row"><label for="rotateOn">Auto rotate</label><input id="rotateOn" type="checkbox"></div>
+    <div id="rotateFields">
+      <div class="row"><span class="grow">Time per screen</span>
+        <div class="stepper"><button id="rotMinus" aria-label="Shorter">−</button>
+          <label class="num"><input id="rotVal" type="number" inputmode="numeric" min="5" max="300" step="1"
+            aria-label="Seconds per screen"><span>sec</span></label>
+          <button id="rotPlus" aria-label="Longer">+</button></div></div>
+      <div id="rotateApps"></div>
+    </div>
+    <p class="sub" style="margin:10px 0 0">Steps through each app's screens, then moves to the next app.
+      Touching the Puck pauses it for 30 seconds.</p>
+  </section>
+
+  <section id="subwaySection">
+    <h2>Subway</h2>
+    <div id="favList"></div>
+    <button id="addFav" class="primary" style="width:100%">+ Add favorite</button>
+    <p class="sub" style="margin:10px 0 0">Tap the Puck to go to the next favorite. ★ is the one Subway
+      opens to. Drag ☰ to reorder.</p>
+  </section>
+
+  <section id="weatherSection">
+    <h2>Weather</h2>
+    <div class="row"><div class="grow"><div id="wxPlace"></div><div id="wxStatus" class="sub"></div></div></div>
+    <div class="field" style="margin-top:8px">
+      <div class="lbl">Change location</div>
+      <div class="row" style="border:0;padding:0;gap:8px">
+        <input id="wxSearch" type="search" placeholder="City or town" autocomplete="off" enterkeyhint="search">
+        <button id="wxGo">Search</button>
+      </div>
+      <div id="wxResults" class="results"></div>
+    </div>
+    <div class="row"><span class="grow">Units</span>
+      <div class="chips" style="margin:0"><span class="chip" data-units="f">&deg;F</span><span class="chip" data-units="c">&deg;C</span></div>
+    </div>
+    <p class="sub" style="margin:6px 0 0">Tap the Puck to switch between now, hourly and 3-day. Forecasts from Open-Meteo.</p>
+  </section>
+
+  <section id="flightySection">
+    <h2>Flighty</h2>
+    <div class="field">
+      <div class="lbl">Calendar link</div>
+      <input id="calUrl" type="url" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false"
+             placeholder="webcal://… or https://…">
+    </div>
+    <div class="row"><label for="calFriends">Show friends' flights</label><input id="calFriends" type="checkbox"></div>
+    <div class="row"><span id="calStatus" class="sub grow"></span></div>
+    <p class="sub" style="margin:6px 0 0">Paste the Public Calendar link of the calendar Flighty exports to.
+      <a href="/flighty" style="color:var(--accent)">How do I get this link?</a> Tap the Puck to step through
+      upcoming flights.</p>
+  </section>
+
+  <section>
+    <h2>Display</h2>
+    <div class="row"><label for="brightness">Brightness</label><span id="brightnessVal" class="sub"></span></div>
+    <input id="brightness" type="range" min="5" max="100" step="1">
+    <div class="row"><label for="clock24">24-hour clock</label><input id="clock24" type="checkbox"></div>
+    <div class="row"><label for="nightOn">Night schedule</label><input id="nightOn" type="checkbox"></div>
+    <div id="nightFields">
+      <div class="row">
+        <div class="grow"><div class="sub">From</div><input id="nightStart" type="time"></div>
+        <div class="grow"><div class="sub">Until</div><input id="nightEnd" type="time"></div>
+      </div>
+      <div class="row"><span class="grow">At night</span>
+        <div class="chips" style="margin:0">
+          <span class="chip" data-night="dim">Dim</span><span class="chip" data-night="off">Screen off</span>
+        </div>
+      </div>
+      <div id="dimRow"><div class="row"><label for="dimLevel">Night brightness</label><span id="dimVal" class="sub"></span></div>
+        <input id="dimLevel" type="range" min="1" max="60" step="1"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Wi-Fi</h2>
+    <div class="row"><div class="grow"><div id="wifiName">…</div><div id="wifiSignal" class="sub"></div></div></div>
+    <div class="row">
+      <button id="changeWifi">Change network</button>
+      <button id="forgetWifi" class="danger">Forget network</button>
+    </div>
+  </section>
+
+  <section>
+    <h2>Device</h2>
+    <dl class="kv" id="deviceInfo"></dl>
+    <div class="row" style="margin-top:12px; flex-wrap:wrap">
+      <a class="btn" href="/api/backup" download="amaans-puck-settings.json">Back up settings</a>
+      <button id="restoreBtn">Restore…</button>
+      <input id="restoreFile" type="file" accept="application/json,.json" hidden>
+    </div>
+    <div class="row">
+      <button id="restart">Restart</button>
+      <button id="factoryReset" class="danger">Factory reset</button>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <div class="lbl">Logostream key (airline tails in Flighty)</div>
+      <div class="row" style="padding:0;border:0">
+        <input id="tailKey" type="password" autocapitalize="none" autocomplete="off" spellcheck="false" class="grow">
+        <button id="tailKeySave">Save</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="buildSection">
+    <h2>Build your own apps</h2>
+    <p style="margin-top:0">Your Puck is open source, and Claude knows how it works. Describe an app and
+      Claude builds it, tests it and puts it on your Puck.</p>
+    <ol class="steps">
+      <li>On a computer, get the <b>Claude</b> app (claude.ai/download) and open the <b>Code</b> tab.</li>
+      <li>Ask Claude to <b>clone and set up</b> the Puck's code from the link below.</li>
+      <li>Plug the Puck into the computer with a USB-C cable.</li>
+      <li>Describe your app, like <i>“show the Knicks score during games.”</i></li>
+    </ol>
+    <div class="field">
+      <div class="lbl">The Puck's code</div>
+      <a id="repoLink" class="sub" style="color:var(--accent);word-break:break-all" target="_blank" rel="noopener"></a>
+    </div>
+    <div class="row" style="padding:0;border:0">
+      <button id="repoCopy">Copy link</button>
+      <button id="repoShare">Send to my computer…</button>
+    </div>
+  </section>
+</main>
+
+<div class="footer"><button id="done" class="primary">Done</button></div>
+
+<!-- Add / edit favorite -->
+<div id="favSheet" class="sheet-bg">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="favSheetTitle">
+    <h3 id="favSheetTitle">Add favorite</h3>
+    <div class="field" id="stationField">
+      <div class="lbl">Station</div>
+      <input id="stationSearch" type="search" placeholder="Search stations (e.g. Hewes St)" autocomplete="off">
+      <div id="stationResults" class="results"></div>
+    </div>
+    <div id="favDetails" hidden>
+      <div class="field"><div class="lbl">Station</div>
+        <div class="row" style="border:0;padding:4px 0"><strong id="pickedStation" class="grow"></strong>
+          <button class="ghost" id="changeStation">Change</button></div></div>
+      <div class="field"><div class="lbl">Line</div><div id="lineChips" class="chips"></div></div>
+      <div class="field"><div class="lbl">Direction</div><div id="dirChips" class="chips"></div></div>
+      <div class="field"><div class="lbl">Walk time — hide trains you can't catch</div>
+        <div class="stepper"><button id="walkMinus">−</button><span id="walkVal"></span><button id="walkPlus">+</button></div></div>
+      <div class="field"><div class="lbl">View</div><div id="viewChips" class="chips"></div></div>
+    </div>
+    <div class="actions">
+      <button id="favCancel">Cancel</button>
+      <button id="favSave" class="primary" disabled>Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Change Wi-Fi -->
+<div id="wifiSheet" class="sheet-bg">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <h3>Change Wi-Fi network</h3>
+    <div class="notice">The Puck will try the new network and show the result on its screen.
+      This page will lose touch with the Puck when it switches. That's expected.</div>
+    <div id="netList" class="results"><div class="empty">Scanning…</div></div>
+    <div class="field" id="ssidField" hidden><div class="lbl">Network name</div><input id="ssid" type="text" autocapitalize="none" autocomplete="off" placeholder="Type the network name"></div>
+    <div class="field"><div class="lbl">Password</div><input id="password" type="password" autocomplete="off"></div>
+    <div class="actions"><button id="wifiCancel">Cancel</button><button id="wifiConnect" class="primary">Connect</button></div>
+  </div>
+</div>
+
+<!-- Confirm prompts (the iPhone captive-portal browser ignores window.confirm) -->
+<div id="askSheet" class="sheet-bg">
+  <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="askMsg">
+    <h3 id="askMsg"></h3>
+    <div id="askSub" class="notice"></div>
+    <div class="actions"><button id="askNo">Cancel</button><button id="askYes" class="primary"></button></div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

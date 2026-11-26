@@ -1,0 +1,6 @@
+# Python tools: PlatformIO (firmware build/flash/tests) and helper scripts in tools/.
+platformio==6.2.0
+pyserial==3.5
+requests==2.34.2
+protobuf==7.36.2
+pillow==13.0.0

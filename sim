@@ -1,0 +1,10 @@
+#!/bin/bash
+# Build (incrementally) and launch the Subway Clock desktop simulator.
+#   ./sim            live MTA feeds
+#   ./sim --mock     recorded feeds (works offline)
+#   ./sim --first-boot / --reset / --port N
+set -e
+cd "$(dirname "$0")"
+echo "Building simulator (first build compiles LVGL, ~1 min)..." >&2
+make -s -j"$(sysctl -n hw.ncpu)" sim
+exec ./build/sim/subway_sim "$@"
