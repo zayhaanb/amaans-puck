@@ -172,7 +172,9 @@ void EspWifi::forget() {
   storage_->erase("wifi_pass");
   ssid_.clear();
   pass_.clear();
-  WiFi.disconnect(true);
+  // Leave the radio on: forget() is followed by a reboot, and switching Wi-Fi off here
+  // (disconnect(true)) races the web server and fetch task, which still use it.
+  WiFi.disconnect(false);
 }
 
 std::vector<platform::WifiNetwork> EspWifi::scan() {
@@ -252,7 +254,12 @@ void EspWifi::loop() {
 
 void EspSystem::begin() {}
 
-void EspSystem::restart() { ESP.restart(); }
+void EspSystem::restart() {
+  Serial.println("[sys] restarting");
+  Serial.flush();
+  delay(50);
+  ESP.restart();
+}
 
 int64_t EspSystem::epochNow() {
   time_t t = time(nullptr);

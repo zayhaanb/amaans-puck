@@ -211,14 +211,18 @@ void App::handleWifi(int64_t t) {
 void App::loop() {
   Lock l(mu_);
   int64_t t = now();
-  p_.wifi->loop();
-  handleWifi(t);
-
-  if (screen_ == Screen::Message && restartPending_ && t >= messageUntil_) {
-    restartPending_ = false;
-    p_.system->restart();
+  // A restart is pending (Restart / Reset Wi-Fi / Factory reset): show the message, then
+  // reboot. Skip Wi-Fi handling meanwhile: after Reset Wi-Fi it would start the setup hotspot
+  // seconds before the reboot.
+  if (restartAtMs_) {
+    if (p_.system->uptimeMs() >= restartAtMs_) {
+      restartAtMs_ = 0;
+      p_.system->restart();
+    }
     return;
   }
+  p_.wifi->loop();
+  handleWifi(t);
 
   if (session_ && t - sessionLastActivity_ > kPhoneSessionIdleS) endPhoneSession();
   if (sessionEndAtMs_ && p_.system->uptimeMs() >= sessionEndAtMs_) endPhoneSession();
@@ -806,8 +810,7 @@ void App::setBrightness(int pct) {
 void App::restart() {
   Lock l(mu_);
   message_ = "Restarting...";
-  restartPending_ = true;
-  messageUntil_ = now() + 1;
+  restartAtMs_ = (p_.system->uptimeMs() + 1500) | 1;
   setScreen(Screen::Message);
 }
 

@@ -1256,7 +1256,12 @@ void test_app_reset_wifi_and_restart() {
   a.begin();
   a.resetWifi();
   TEST_ASSERT_TRUE(a.screen() == app::Screen::Message);
-  fp.system.t += 2;
+  a.loop();  // Wi-Fi is now unconfigured: no setup hotspot or screen change before the reboot
+  TEST_ASSERT_TRUE(a.screen() == app::Screen::Message);
+  TEST_ASSERT_FALSE(a.hotspot().active);
+  TEST_ASSERT_EQUAL(0, fp.system.restarts);
+  fp.system.ms += 2000;  // the reboot is timed by uptime, so it fires even with no clock (t = 0)
+  fp.system.t = 0;
   a.loop();
   TEST_ASSERT_EQUAL(1, fp.system.restarts);
   app::App b(fp.p());

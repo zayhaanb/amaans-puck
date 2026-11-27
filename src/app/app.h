@@ -258,8 +258,7 @@ class App {
   uint32_t rev_ = 1;
   int lastNav_ = 0;
   std::string message_;
-  int64_t messageUntil_ = 0;
-  bool restartPending_ = false;
+  uint64_t restartAtMs_ = 0;  // uptime ms; 0 = no restart pending (not epoch: the clock may be unset)
 
   // Wi-Fi
   platform::WifiState lastWifi_ = platform::WifiState::NotConfigured;
