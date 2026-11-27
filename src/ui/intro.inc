@@ -3,13 +3,14 @@
 //
 // Plays once: on the very first boot and again after a factory reset (the
 // "intro_seen" key is erased with the rest of storage). "Reset Wi-Fi" skips it.
+//   0. a pulsing power button waits for a tap, so the intro doesn't play to an empty room
 //   1. "YA HULLO!" types out in pixel letters
 //   2. an 8-bit gift drops in; a little 8-bit hero walks in under it
 //   3. an "A" button appears; pressing it makes him jump and bonk the gift
 //   4. the gift opens in an iris wipe: "HAPPY BIRTHDAY AMAAN!" + confetti
 //   5. a tour of each app on sample data (tap / swipe / hold, like the real thing)
 //   6. the normal Wi-Fi setup screen (QR code)
-// A long press anywhere (except where the tour asks for one) skips to step 6.
+// A long press anywhere (except on the power button or where the tour asks for one) skips to step 6.
 // The hero is an original sprite (not a copy of any game character). The sample flights
 // use the Alaska tail bundled in data/tails/ (no Wi-Fi yet during the tour).
 
@@ -268,7 +269,7 @@ const int kTourCount = int(sizeof kTour / sizeof kTour[0]);
 
 // ---------------------------------------------------------------- state
 
-enum class IntroPhase { Typing, Gift, Walk, WaitA, Jump, Party, Tour };
+enum class IntroPhase { Power, PowerOn, Typing, Gift, Walk, WaitA, Jump, Party, Tour };
 
 struct Confetti {
   lv_obj_t* o;
@@ -278,10 +279,12 @@ struct Confetti {
 };
 
 struct IntroState {
-  IntroPhase phase = IntroPhase::Typing;
+  IntroPhase phase = IntroPhase::Power;
   uint32_t t0 = 0, last = 0;
   app::Gesture pending = app::Gesture::None;
   uint32_t rng = 0x2A1F00D;
+  // power button
+  lv_obj_t *power = nullptr, *powerRing = nullptr, *powerBar = nullptr, *halo = nullptr, *powerHint = nullptr;
   // opening scene
   std::vector<lv_obj_t*> letters;
   lv_obj_t *cursor = nullptr, *lid = nullptr, *box = nullptr, *ground = nullptr, *abtn = nullptr, *iris = nullptr;
@@ -312,6 +315,8 @@ const int kBoxX = 152, kBoxY = 124; // 56 x 32
 const int kHeroY = 198;             // top of the 48 x 64 hero; feet on the ground at 262
 const int kHeroStopCx = 162;        // his raised fist lines up with the gift
 const int kGroundY = 262;
+const int kPowerCy = 160;               // power button center
+const uint32_t kPowerGreen = 0x34D17A;
 
 void showOnly(lv_obj_t* const* objs, int n, int which) {
   for (int i = 0; i < n; i++) {
@@ -345,6 +350,7 @@ void Ui::buildIntro(lv_obj_t* scr) {
   lv_obj_set_size(g.cursor, 16, 4);
   lv_obj_set_style_bg_color(g.cursor, hex(0xFFD23F), 0);
   lv_obj_set_style_bg_opa(g.cursor, LV_OPA_COVER, 0);
+  lv_obj_add_flag(g.cursor, LV_OBJ_FLAG_HIDDEN);
 
   // Brick ground.
   g.ground = plain(scr);
@@ -406,6 +412,33 @@ void Ui::buildIntro(lv_obj_t* scr) {
   lv_obj_set_style_border_width(g.iris, 8, 0);
   lv_obj_set_style_border_color(g.iris, hex(0xFFD23F), 0);
   lv_obj_add_flag(g.iris, LV_OBJ_FLAG_HIDDEN);
+
+  // Power button: a breathing halo behind the classic ring-and-bar symbol.
+  g.halo = plain(scr);
+  lv_obj_set_style_radius(g.halo, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_border_width(g.halo, 3, 0);
+  lv_obj_set_style_border_color(g.halo, hex(kPowerGreen), 0);
+  g.power = plain(scr);
+  lv_obj_set_size(g.power, 120, 120);
+  at(g.power, kSize / 2, kPowerCy);
+  g.powerRing = plain(g.power);
+  lv_obj_set_size(g.powerRing, 96, 96);
+  lv_obj_center(g.powerRing);
+  lv_obj_set_style_radius(g.powerRing, LV_RADIUS_CIRCLE, 0);
+  lv_obj_set_style_border_width(g.powerRing, 10, 0);
+  lv_obj_set_style_border_color(g.powerRing, hex(kPowerGreen), 0);
+  lv_obj_t* gap = plain(g.power);  // the opening at the top of the ring
+  lv_obj_set_size(gap, 42, 30);
+  lv_obj_align(gap, LV_ALIGN_TOP_MID, 0, 8);
+  lv_obj_set_style_bg_color(gap, hex(0x000000), 0);
+  lv_obj_set_style_bg_opa(gap, LV_OPA_COVER, 0);
+  g.powerBar = plain(g.power);
+  lv_obj_set_size(g.powerBar, 10, 54);
+  lv_obj_align(g.powerBar, LV_ALIGN_TOP_MID, 0, 0);
+  lv_obj_set_style_radius(g.powerBar, 5, 0);
+  lv_obj_set_style_bg_color(g.powerBar, hex(kPowerGreen), 0);
+  lv_obj_set_style_bg_opa(g.powerBar, LV_OPA_COVER, 0);
+  g.powerHint = text(scr, "Tap to turn on", &lv_font_montserrat_16, kGray, kSize / 2, kPowerCy + 110);
 }
 
 void Ui::buildParty() {
@@ -461,7 +494,8 @@ void Ui::introStep() {
   g.pending = app::Gesture::None;
   if (lv_disp_get_default() && lv_disp_get_default()->scr_to_load) ges = app::Gesture::None;
   bool tourWantsHold = g.phase == IntroPhase::Tour && kTour[g.step].want == app::Gesture::LongPress;
-  if (ges == app::Gesture::LongPress && !tourWantsHold) {
+  bool onPower = g.phase == IntroPhase::Power || g.phase == IntroPhase::PowerOn;
+  if (ges == app::Gesture::LongPress && !tourWantsHold && !onPower) {
     introFinish();
     return;
   }
@@ -472,6 +506,36 @@ void Ui::introStep() {
   };
 
   switch (g.phase) {
+    case IntroPhase::Power: {  // breathe until any touch
+      float b = 0.5f - 0.5f * cosf(float(t % 2400) / 2400.0f * 6.2832f);  // 0..1..0
+      int d = 104 + int(56 * float(t % 2400) / 2400.0f);                   // halo ripples outward
+      lv_obj_set_size(g.halo, d, d);
+      at(g.halo, kSize / 2, kPowerCy);
+      lv_obj_set_style_border_opa(g.halo, lv_opa_t(200 * (1 - float(t % 2400) / 2400.0f)), 0);
+      lv_obj_set_style_opa(g.power, lv_opa_t(170 + 85 * b), 0);
+      if (ges != app::Gesture::None) {
+        lv_obj_add_flag(g.halo, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(g.powerHint, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_style_opa(g.power, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_color(g.powerRing, hex(kWhite), 0);  // flash on press
+        lv_obj_set_style_bg_color(g.powerBar, hex(kWhite), 0);
+        next(IntroPhase::PowerOn);
+      }
+      break;
+    }
+    case IntroPhase::PowerOn: {  // flash, fade to black, a beat of darkness, then the show
+      if (t < 350) {
+        float fade = t > 120 ? clamp01(float(t - 120) / 230.0f) : 0;  // hold the flash, then fade
+        lv_obj_set_style_opa(g.power, lv_opa_t(255 * (1 - fade)), 0);
+      } else if (g.power) {
+        lv_obj_del(g.power);
+        lv_obj_del(g.halo);
+        lv_obj_del(g.powerHint);
+        g.power = g.powerRing = g.powerBar = g.halo = g.powerHint = nullptr;
+      }
+      if (t >= 800) next(IntroPhase::Typing);
+      break;
+    }
     case IntroPhase::Typing: {
       const uint32_t first = 300, per = 130;
       int shown = 0;
